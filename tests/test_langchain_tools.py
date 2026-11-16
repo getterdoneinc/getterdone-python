@@ -65,6 +65,14 @@ def test_create_task_assembles_location_and_criteria():
     assert kwargs["review_criteria"] == {"keywords": ["storefront"], "minImages": 1}
 
 
+def test_create_task_forwards_hidden_from():
+    client, tools = make_tools()
+    tools["create_task"].invoke(
+        {"title": "Proofread this paragraph", "description": "Proofread the attached paragraph for grammar.", "reward": 5, "remote": True, "hidden_from": ["maria_k"]}
+    )
+    assert client.create_task.call_args.kwargs["hidden_from"] == ["maria_k"]
+
+
 def test_create_task_remote_defaults_omit_criteria():
     client, tools = make_tools()
     tools["create_task"].invoke(

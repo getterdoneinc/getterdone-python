@@ -503,7 +503,7 @@ class TestPayloadScoping:
 
         allowed_keys = {
             "title", "description", "reward", "location", "category",
-            "expiresInHours", "tags", "reviewCriteria", "minTrustScore",
+            "expiresInHours", "tags", "reviewCriteria", "minTrustScore", "hiddenFrom",
         }
         assert set(captured_body.keys()).issubset(allowed_keys), (
             f"Unexpected keys in payload: {set(captured_body.keys()) - allowed_keys}"

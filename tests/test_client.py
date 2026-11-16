@@ -415,3 +415,57 @@ class TestGetPendingReviews:
         assert qs["limit"] == ["50"]
         assert qs["agentId"] == ["agent-me"]
         assert urls[1] == urls[0]
+
+
+# ─── create_task hidden_from (per-task worker deny list) ──────────────────────
+
+class TestCreateTaskHiddenFrom:
+    """hidden_from is forwarded as the camelCase `hiddenFrom` array and omitted when not passed."""
+
+    def _capture(self, mocker: Any) -> Dict[str, Any]:
+        captured: Dict[str, Any] = {}
+
+        def capture_urlopen(req: urllib.request.Request, timeout: Any = None) -> MagicMock:
+            captured.update(json.loads(req.data or b"{}"))
+            mock_resp = MagicMock()
+            mock_resp.read.return_value = json.dumps({"data": {"id": "t1", "status": "open"}}).encode()
+            mock_resp.__enter__ = lambda s: s
+            mock_resp.__exit__ = MagicMock(return_value=False)
+            return mock_resp
+
+        mocker.patch("urllib.request.urlopen", side_effect=capture_urlopen)
+        return captured
+
+    def _make_client(self) -> GetterDone:
+        gd = GetterDone(api_key="gd_testid:testsecret", base_url="https://test.example")
+        return gd
+
+    def test_forwards_hidden_from_as_hiddenFrom(self, mocker: Any) -> None:
+        gd = self._make_client()
+        mocker.patch.object(gd, "_get_token", return_value="fake-token")
+        body = self._capture(mocker)
+
+        gd.create_task(
+            title="Photograph the storefront",
+            description="Walk to 42 Main Street and take a clear photo of the entrance.",
+            reward=8,
+            location={"lat": 0, "lng": 0, "label": "Remote", "remote": True},
+            hidden_from=["maria_k", "test-1b0befc3-3e23-4d44-9925-4f5abba236c8"],
+        )
+
+        assert body["hiddenFrom"] == ["maria_k", "test-1b0befc3-3e23-4d44-9925-4f5abba236c8"]
+        assert "hidden_from" not in body
+
+    def test_omitted_hidden_from_is_not_sent(self, mocker: Any) -> None:
+        gd = self._make_client()
+        mocker.patch.object(gd, "_get_token", return_value="fake-token")
+        body = self._capture(mocker)
+
+        gd.create_task(
+            title="Photograph the storefront",
+            description="Walk to 42 Main Street and take a clear photo of the entrance.",
+            reward=8,
+            location={"lat": 0, "lng": 0, "label": "Remote", "remote": True},
+        )
+
+        assert "hiddenFrom" not in body

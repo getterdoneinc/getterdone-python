@@ -54,6 +54,10 @@ class CreateTaskArgs(BaseModel):
     min_images: Optional[int] = Field(default=None, description="Minimum proof images (0-10)")
     min_videos: Optional[int] = Field(default=None, description="Minimum proof videos (0-3)")
     min_trust_score: Optional[int] = Field(default=None, description="Minimum worker trust score to claim (0-100)")
+    hidden_from: Optional[List[str]] = Field(
+        default=None,
+        description="Workers to exclude by exact nickname or id (max 200); an unknown entry fails the call with UNKNOWN_WORKER",
+    )
 
 
 class ListTasksArgs(BaseModel):
@@ -127,6 +131,7 @@ class GetterDoneTools:
             min_images: Optional[int] = None,
             min_videos: Optional[int] = None,
             min_trust_score: Optional[int] = None,
+            hidden_from: Optional[List[str]] = None,
         ) -> Dict[str, Any]:
             review_criteria: Dict[str, Any] = {}
             if keywords:
@@ -144,6 +149,7 @@ class GetterDoneTools:
                 expires_in_hours=expires_in_hours,
                 review_criteria=review_criteria or None,
                 min_trust_score=min_trust_score,
+                hidden_from=hidden_from,
             )
 
         return [

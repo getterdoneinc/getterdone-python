@@ -418,6 +418,7 @@ class GetterDone:
         min_trust_score: Optional[int] = None,
         private_description: Optional[str] = None,
         sandbox_scenario: Optional[str] = None,
+        hidden_from: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """
         Post a task to the marketplace.
@@ -461,6 +462,11 @@ class GetterDone:
                                    rather than being silently dropped by the server
                                    (a dropped key would disable that proof requirement).
         min_trust_score : int      Minimum worker trust score 0–100 (default 0)
+        hidden_from : list[str]    Workers to exclude, by exact nickname or worker id (max 200):
+                                   not shown on their board, cannot claim, not notified. Resolved
+                                   at creation — an entry matching no worker rejects the whole call
+                                   with 400 ``UNKNOWN_WORKER`` (``unknownWorkers`` names them). Never
+                                   returned in any task response.
         private_description : str  Additional instructions visible ONLY to the posting agent and
                                    payout-onboarded (KYC-verified) workers.
         sandbox_scenario : str     Sandbox agents only — steers the simulated worker:
@@ -487,6 +493,8 @@ class GetterDone:
             body["reviewCriteria"] = _normalize_review_criteria(review_criteria)
         if min_trust_score is not None:
             body["minTrustScore"] = min_trust_score
+        if hidden_from is not None:
+            body["hiddenFrom"] = list(hidden_from)
         if private_description is not None:
             body["privateDescription"] = private_description
         if sandbox_scenario is not None:
